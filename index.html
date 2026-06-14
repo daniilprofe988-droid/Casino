@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CRUSH CASINO - SPIN WHEEL</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <style>
+        body {
+            background: radial-gradient(circle, #1a0b2e 0%, #080314 100%);
+            color: #fff;
+            font-family: 'Segoe UI', Roboto, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            margin: 0;
+            overflow: hidden;
+        }
+        h1 {
+            font-size: 24px;
+            margin-bottom: 5px;
+            text-shadow: 0 0 10px #ff007f, 0 0 20px #ff007f;
+            color: #ff007f;
+        }
+        .balance {
+            font-size: 18px;
+            color: #00ffff;
+            text-shadow: 0 0 10px #00ffff;
+            margin-bottom: 25px;
+        }
+        .wheel-container {
+            position: relative;
+            width: 300px;
+            height: 300px;
+        }
+        .arrow {
+            position: absolute;
+            top: -15px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 0;
+            height: 0;
+            border-left: 15px solid transparent;
+            border-right: 15px solid transparent;
+            border-top: 25px solid #ff007f;
+            z-index: 10;
+            filter: drop-shadow(0 0 5px #ff007f);
+        }
+        canvas {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            box-shadow: 0 0 30px rgba(0, 255, 255, 0.4), inset 0 0 20px rgba(255, 0, 127, 0.4);
+            border: 4px solid #00ffff;
+            transition: transform 4s cubic-bezier(0.15, 0.85, 0.35, 1.02);
+        }
+        .spin-btn {
+            margin-top: 30px;
+            padding: 15px 40px;
+            font-size: 18px;
+            font-weight: bold;
+            color: #fff;
+            background: linear-gradient(45deg, #ff007f, #00ffff);
+            border: none;
+            border-radius: 30px;
+            cursor: pointer;
+            box-shadow: 0 0 15px #ff007f, 0 0 30px #00ffff;
+            transition: 0.3s;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        .spin-btn:active {
+            transform: scale(0.95);
+            box-shadow: 0 0 5px #ff007f;
+        }
+        .result {
+            margin-top: 20px;
+            font-size: 20px;
+            font-weight: bold;
+            min-height: 24px;
+            text-shadow: 0 0 8px #fff;
+        }
+    </style>
+</head>
+<body>
+    <h1>ðŸŽ° CRUSH CASINO ðŸŽ°</h1>
+    <div class="balance" id="username">Ð£Ð´Ð°Ñ‡Ð¸, Ð˜Ð³Ñ€Ð¾Ðº!</div>
+    <div class="wheel-container">
+        <div class="arrow"></div>
+        <canvas id="wheel" width="300" height="300"></canvas>
+    </div>
+    <button class="spin-btn" id="spinBtn" onclick="spinWheel()">ÐšÐ Ð£Ð¢Ð˜Ð¢Ð¬ Ð¡ÐŸÐ˜Ð</button>
+    <div class="result" id="result"></div>
+    <script>
+        const tg = window.Telegram.WebApp;
+        tg.expand();
+        if (tg.initDataUnsafe && tg.initDataUnsafe.user) {
+            document.getElementById('username').innerText = `Ð˜Ð³Ñ€Ð¾Ðº: ${tg.initDataUnsafe.user.first_name}`;
+        }
+        const canvas = document.getElementById('wheel');
+        const ctx = canvas.getContext('2d');
+        const sectors = [
+            { label: "0 â‚½", color: "#1e1e24", win: 0 },
+            { label: "100 â‚½", color: "#ff007f", win: 100 },
+            { label: "0 â‚½", color: "#1e1e24", win: 0 },
+            { label: "500 â‚½", color: "#00ffff", win: 500 },
+            { label: "0 â‚½", color: "#1e1e24", win: 0 },
+            { label: "1000 â‚½", color: "#ffaa00", win: 1000 },
+            { label: "0 â‚½", color: "#1e1e24", win: 0 },
+            { label: "50 â‚½", color: "#7f00ff", win: 50 }
+        ];
+        const numSectors = sectors.length;
+        const arc = 2 * Math.PI / numSectors;
+        let startAngle = 0;
+        let isSpinning = false;
+        function drawWheel() {
+            for (let i = 0; i < numSectors; i++) {
+                const angle = startAngle + i * arc;
+                ctx.beginPath();
+                ctx.fillStyle = sectors[i].color;
+                ctx.moveTo(150, 150);
+                ctx.arc(150, 150, 150, angle, angle + arc);
+                ctx.lineTo(150, 150);
+                ctx.fill();
+                ctx.stroke();
+                ctx.save();
+                ctx.translate(150, 150);
+                ctx.rotate(angle + arc / 2);
+                ctx.fillStyle = "#fff";
+                ctx.font = "bold 14px Arial";
+                ctx.textAlign = "right";
+                ctx.fillText(sectors[i].label, 130, 5);
+                ctx.restore();
+            }
+        }
+        drawWheel();
+        function spinWheel() {
+            if (isSpinning) return;
+            isSpinning = true;
+            document.getElementById('result').innerText = "â³ ÐšÐ¾Ð»ÐµÑÐ¾ ÐºÑ€ÑƒÑ‚Ð¸Ñ‚ÑÑ...";
+            const prizeIndex = Math.floor(Math.random() * numSectors);
+            const prize = sectors[prizeIndex];
+            const stopAngle = (numSectors - prizeIndex - 1) * arc + arc / 2;
+            const totalRotation = (2 * Math.PI * 5) + stopAngle;
+            canvas.style.transform = `rotate(${totalRotation}rad)`;
+            setTimeout(() => {
+                isSpinning = false;
+                document.getElementById('result').innerText = prize.win > 0 
+                    ? `ðŸŽ‰ Ð’Ñ‹ Ð²Ñ‹Ð¸Ð³Ñ€Ð°Ð»Ð¸: ${prize.label}!` 
+                    : "ðŸ˜¢ ÐŸÐ¾Ð¿Ñ€Ð¾Ð±ÑƒÐ¹Ñ‚Ðµ ÐµÑ‰Ðµ Ñ€Ð°Ð·!";
+                tg.sendData(JSON.stringify({
+                    game: "WheelOfFortune",
+                    win_amount: prize.win
+                }));
+            }, 4000);
+        }
+    </script>
+</body>
+</html>
